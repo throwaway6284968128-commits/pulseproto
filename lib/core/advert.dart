@@ -253,6 +253,17 @@ class AdvertDecoder {
 
   /// Returns a [Sighting], an [UnknownOverflow], or null for anything else.
   Object? decode(RawAdvert ad) {
+    // A backgrounded iPhone's overflow area is a 128-bit hashed bitmap, and
+    // an iPhone Seeker reports every filtered UUID whose bit is set. With 99
+    // player UUIDs, bits collide, so one Hider can show up as several players.
+    // Never guess: use the player this device was already linked to, else
+    // ignore the advert.
+    final listed = {for (final u in ad.services) ?playerFromUuid(u)};
+    if (listed.length > 1) {
+      final known = _knownPlayer(ad.deviceId, ad.atMs);
+      if (known != null && listed.contains(known)) return _sight(ad, known, IdSource.overflow);
+      return null;
+    }
     final d = directPlayer(ad);
     if (d != null) {
       learner.noteDirect(ad.deviceId, d.player, ad.atMs);

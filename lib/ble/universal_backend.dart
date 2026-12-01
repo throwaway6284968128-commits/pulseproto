@@ -22,6 +22,12 @@ class UniversalBackend with BackendStreams implements BleBackend {
   final ScanThrottle _throttle = ScanThrottle();
   bool _startPending = false;
 
+  /// True between startScan() and stopScan(), whatever the radio is doing.
+  /// The watchdog keeps retrying while this is set, and a start that was
+  /// waiting (throttle, plugin call) is undone if stopScan() ran meanwhile.
+  bool _wanted = false;
+  int _generation = 0;
+
   UniversalBackend() {
     _scanSub = UniversalBle.scanStream.listen(_onDevice);
   }
@@ -42,7 +48,7 @@ class UniversalBackend with BackendStreams implements BleBackend {
   String? get lastAdvertisingError => advError;
 
   @override
-  bool get isScanning => _scanning;
+  bool get isScanning => _scanning || _wanted;
 
   void _onDevice(BleDevice d) {
     final rssi = d.rssi;
@@ -93,13 +99,46 @@ class UniversalBackend with BackendStreams implements BleBackend {
           openSettings: permanently,
         );
       }
-      if (scan && sdk < 31) {
+      if (scan) {
+        // If the tester chose "Approximate", Android reports location as
+        // granted but still withholds scan results (no neverForLocation in
+        // the manifest), so ask the plugin for PRECISE location specifically.
+        try {
+          await UniversalBle.requestPermissions(withAndroidFineLocation: true);
+        } catch (_) {}
+        bool precise;
+        try {
+          precise = await UniversalBle.hasPermissions(withAndroidFineLocation: true);
+        } catch (_) {
+          precise = false;
+        }
+        if (!precise) {
+          return const BleProblem(
+            'Allow Location with “Precise” switched on (Settings → Apps → PulseProto → Permissions → Location). '
+            'Android only gives Bluetooth scan results to apps with precise location.',
+            openSettings: true,
+          );
+        }
+        // Without "neverForLocation", Android (all versions) also drops scan
+        // results while the Location switch is off.
         final svc = await ph.Permission.location.serviceStatus;
         if (!svc.isEnabled) {
           return const BleProblem(
-            'Turn on Location in quick settings. Android 11 and older can only scan for Bluetooth with Location on.',
+            'Turn on Location in quick settings. Android only delivers Bluetooth scan results to this app with Location on.',
           );
         }
+      }
+    }
+
+    if (Platform.isIOS) {
+      // With the bluetooth-central background mode declared, the plugin
+      // reports "unknown" without creating CoreBluetooth until permission is
+      // decided, so iOS would never show the prompt. requestPermissions
+      // creates the manager (showing the prompt) and waits for the answer.
+      try {
+        await UniversalBle.requestPermissions();
+      } catch (_) {
+        return const BleProblem('Allow Bluetooth for PulseProto in Settings, then come back.', openSettings: true);
       }
     }
 
@@ -156,7 +195,14 @@ class UniversalBackend with BackendStreams implements BleBackend {
 
   @override
   Future<void> startScan() async {
-    if (_scanning || _startPending) return;
+    _wanted = true;
+    _watchdog ??= Timer.periodic(const Duration(seconds: 5), (_) => _checkScan());
+    await _startRadio();
+  }
+
+  Future<void> _startRadio() async {
+    if (_scanning || _startPending || !_wanted) return;
+    final gen = _generation;
     if (Platform.isAndroid) {
       final wait = _throttle.delayBeforeStart(DateTime.now().millisecondsSinceEpoch);
       if (wait > 0) {
@@ -166,6 +212,7 @@ class UniversalBackend with BackendStreams implements BleBackend {
         } finally {
           _startPending = false;
         }
+        if (gen != _generation || !_wanted) return;
       }
       _throttle.recordStart(DateTime.now().millisecondsSinceEpoch);
     }
@@ -184,18 +231,31 @@ class UniversalBackend with BackendStreams implements BleBackend {
         ),
       ),
     );
+    if (gen != _generation || !_wanted) {
+      // stopScan() was called while we were starting: undo.
+      try {
+        await UniversalBle.stopScan();
+      } catch (_) {}
+      return;
+    }
     _scanning = true;
     _lastScanStartMs = DateTime.now().millisecondsSinceEpoch;
     _lastAdvertMs = _lastScanStartMs;
-    _watchdog?.cancel();
-    _watchdog = Timer.periodic(const Duration(seconds: 5), (_) => _checkScan());
   }
 
   /// Android quietly stops scans in some cases (e.g. after 30 minutes, or when
   /// the app restarted the scan more than 5 times in 30 seconds). If nothing
   /// at all has arrived for 20 s, restart once, no more than every 40 s.
   Future<void> _checkScan() async {
-    if (!_scanning || !Platform.isAndroid) return;
+    if (!_wanted) return;
+    if (!_scanning) {
+      // A previous (re)start failed, e.g. Bluetooth was briefly off: retry.
+      try {
+        await _startRadio();
+      } catch (_) {}
+      return;
+    }
+    if (!Platform.isAndroid) return;
     final now = DateTime.now().millisecondsSinceEpoch;
     final quiet = now - _lastAdvertMs > 20000;
     final longRun = now - _lastScanStartMs > 25 * 60 * 1000;
@@ -205,13 +265,15 @@ class UniversalBackend with BackendStreams implements BleBackend {
       } catch (_) {}
       _scanning = false;
       try {
-        await startScan();
+        await _startRadio();
       } catch (_) {}
     }
   }
 
   @override
   Future<void> stopScan() async {
+    _wanted = false;
+    _generation++;
     _watchdog?.cancel();
     _watchdog = null;
     if (!_scanning) return;
@@ -239,6 +301,13 @@ class UniversalBackend with BackendStreams implements BleBackend {
     setAdvStatus(AdvertisingStatus.starting);
     final android = Platform.isAndroid;
     try {
+      if (android) {
+        // Android fails a second start with ADVERTISE_FAILED_ALREADY_STARTED
+        // (while the old advert keeps running), so always stop first.
+        try {
+          await UniversalBlePeripheral.stopAdvertising();
+        } catch (_) {}
+      }
       await UniversalBlePeripheral.startAdvertising(
         services: [uuidForPlayer(player)],
         // Android: no name (UUID + name exceed 31 bytes, and the plugin would

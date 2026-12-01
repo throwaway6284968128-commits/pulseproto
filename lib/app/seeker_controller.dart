@@ -103,6 +103,8 @@ class SeekerController extends ChangeNotifier {
     BleProblem? p;
     try {
       p = await backend.prepare(scan: true, advertise: false);
+      // The tester may have left the screen while a permission dialog was up.
+      if (_disposed || scanState != ScanState.starting) return;
       if (p == null) await backend.startScan();
     } catch (e) {
       p = BleProblem('Could not start scanning: $e');
@@ -121,6 +123,7 @@ class SeekerController extends ChangeNotifier {
   }
 
   Future<void> stop() async {
+    scanState = ScanState.off;
     _ui?.cancel();
     _ui = null;
     // Not awaited: nothing depends on it, and the returned future can

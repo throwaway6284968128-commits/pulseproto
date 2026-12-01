@@ -421,6 +421,25 @@ void main() {
     await t.pumpAndSettle();
   });
 
+  testWidgets('Pulse button has screen-reader labels for each state', (t) async {
+    phoneSize(t);
+    final handle = t.ensureSemantics();
+    final h = await harness(hiders: fixedHiders());
+    await pin(h);
+    await startAs(t, h, 'seeker');
+    await t.pump(const Duration(seconds: 1));
+    expect(find.bySemanticsLabel('Pulse'), findsOneWidget);
+    await t.tap(find.bySemanticsLabel('Pulse'));
+    await t.pump(const Duration(milliseconds: 2100));
+    expect(find.bySemanticsLabel(RegExp(r'^Pulse, cooling down \d seconds$')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Tagged 07!')), findsOneWidget);
+    await t.pump(const Duration(seconds: 3));
+    expect(find.bySemanticsLabel('Pulse'), findsOneWidget);
+    await t.tap(find.byKey(const Key('stop')));
+    await t.pumpAndSettle();
+    handle.dispose();
+  });
+
   testWidgets('dark theme renders the Seeker screen', (t) async {
     phoneSize(t);
     t.platformDispatcher.platformBrightnessTestValue = Brightness.dark;

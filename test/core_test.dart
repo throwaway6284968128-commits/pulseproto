@@ -197,6 +197,18 @@ void main() {
       expect(dec.decode(ad('peripheral-uuid', -64, 30 * 60 * 1000)), isNull);
     });
 
+    test('an advert listing several of our UUIDs (iPhone overflow hash collision) is never guessed', () {
+      final dec = AdvertDecoder(OverflowLearner(), trustUnlabeledKnownDevices: true);
+      RawAdvert multi(String dev, int at) =>
+          RawAdvert(deviceId: dev, rssi: -60, atMs: at, services: [uuidForPlayer(12), uuidForPlayer(40)]);
+      expect(dec.decode(multi('unknown-phone', 0)), isNull);
+      // Once the phone was seen on screen as 12, the ambiguous advert is 12.
+      dec.decode(ad('phone-12', -60, 0, player: 12, name: 'PH12'));
+      final r = dec.decode(multi('phone-12', 1000)) as Sighting;
+      expect(r.player, 12);
+      expect(r.source, IdSource.overflow);
+    });
+
     test('ambiguous learned patterns do not attribute', () {
       final l = OverflowLearner(
         initial: {

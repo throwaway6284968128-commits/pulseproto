@@ -26,8 +26,9 @@ debug key, which is fine for installing directly.
 
 1. Copy the APK to each phone (USB, Google Drive, chat app) and open it.
 2. Allow "Install unknown apps" for whichever app opened it, when Android asks.
-3. On first start, allow **Nearby devices** and **Location** when asked. Location is needed for
-   scanning (see "Decisions" below). It is never read or stored.
+3. On first start, allow **Nearby devices** and **Location** when asked. On the Seeker, choose
+   **Precise** location and keep the Location switch on: Android withholds Bluetooth scan
+   results otherwise (see "Decisions" below). The app never reads or stores your location.
 
 Or install from a computer with `adb`:
 
@@ -157,9 +158,11 @@ These are the places where I changed or added to the brief in `CLAUDE.md`, and w
    - Both the minimum readings and the listening time are adjustable in Pulse settings.
 6. **Players already tagged are skipped** by the next Pulse (with a Reset button). This is
    test-session convenience only; real game state lives in the web app.
-7. **Location permission on Android 12+ too.** Declaring Bluetooth scanning as
+7. **Precise location on Android 12+ too.** Declaring Bluetooth scanning as
    "never for location" makes Android hide some adverts from the app, including the iPhone
-   overflow adverts we need.
+   overflow adverts we need. Without that flag, Android only delivers scan results with
+   *precise* location granted and the Location switch on, so the Seeker checks both and says
+   what to fix.
 8. **iOS background modes are on from the start**, because the background test is part of
    "done". Remove them before any App Store submission if they are not needed.
 9. **Calibration additions:**
@@ -182,7 +185,7 @@ These are the places where I changed or added to the brief in `CLAUDE.md`, and w
 There is no Bluetooth hardware or Mac where this was built, so:
 
 **Verified here**
-- 42 automated tests: `flutter test`.
+- 46 automated tests: `flutter test`.
   - The logic tests cover player-number encoding, advert decoding (including the iPhone
     background cases), smoothing, Pulse selection, cooldown, threshold analysis, CSV escaping,
     and the Android scan-start limit.
@@ -191,6 +194,13 @@ There is no Bluetooth hardware or Mac where this was built, so:
     Hider log, permission problems, a full calibration session with CSV export, deleting runs,
     and dark mode.
 - `flutter analyze`: no issues.
+- An independent review of the real-Bluetooth code (which can't run here) against the plugin's
+  Android and iOS source. Its findings were fixed:
+  - the iPhone permission prompt never appearing
+  - "Approximate" location silently blocking Android scans
+  - scans restarting after leaving the screen
+  - Android "already advertising" errors
+  - ambiguous iPhone background UUIDs
 - The Android release APK builds. Its merged manifest has the right permissions for Android
   7–16.
 - Screens were reviewed in light and dark mode at 360 × 780.

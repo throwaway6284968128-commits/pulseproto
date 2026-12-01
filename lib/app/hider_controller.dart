@@ -31,6 +31,10 @@ class HiderController extends ChangeNotifier with WidgetsBindingObserver {
   bool _disposed = false;
   bool _stopped = false;
 
+  /// True once advertising has been started after a successful prepare();
+  /// only then does returning to the app restart a dropped advert.
+  bool _started = false;
+
   HiderController(this.services, this.player) : keepScreenOn = services.settings.keepScreenOn;
 
   void _log(String t) {
@@ -60,7 +64,12 @@ class HiderController extends ChangeNotifier with WidgetsBindingObserver {
       _notify();
       return;
     }
+    if (_stopped) {
+      starting = false;
+      return;
+    }
     await services.backend.startAdvertising(player, model: services.device.model);
+    _started = true;
     if (_disposed) return;
     starting = false;
     _onStatus(services.backend.currentAdvertisingStatus);
@@ -103,7 +112,11 @@ class HiderController extends ChangeNotifier with WidgetsBindingObserver {
       case AppLifecycleState.resumed:
         _log('App back on screen');
         // Some phones stop advertising while in the background; restart if so.
-        if (!_stopped && !starting && status != AdvertisingStatus.advertising) {
+        if (_started &&
+            !_stopped &&
+            !starting &&
+            status != AdvertisingStatus.advertising &&
+            status != AdvertisingStatus.starting) {
           services.backend.startAdvertising(player, model: services.device.model);
         }
       case AppLifecycleState.inactive:
