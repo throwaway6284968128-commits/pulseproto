@@ -1,0 +1,31 @@
+name: pulseproto
+description: "Pulse Hunt Bluetooth tag-detection prototype (Mass Games Club)."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  clock: ^1.1.3
+  device_info_plus: ^13.3.0
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+  path_provider: ^2.1.6
+  permission_handler: ^13.0.2
+  share_plus: ^13.3.1
+  shared_preferences: ^2.5.6
+  # Vendored copy of universal_ble 3.4.2 with a one-line iOS patch, see
+  # third_party/universal_ble/PULSEPROTO_PATCH.md
+  universal_ble:
+    path: third_party/universal_ble
+  wakelock_plus: ^1.8.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
