@@ -68,6 +68,37 @@ The iOS Simulator has no Bluetooth: always test on real iPhones.
 on first Bluetooth use) and the `bluetooth-central` / `bluetooth-peripheral` background modes
 for the background test.
 
+### iPhone without a Mac (free)
+
+GitHub builds the iPhone app on its cloud Macs (`.github/workflows/build.yml`). You sign and
+install it from a **Windows PC** with a free Apple ID.
+
+**Get the file**
+1. Push to `main` on GitHub, or open the **Actions** tab → **Build** → **Run workflow**.
+2. When the run is green, open it and download **pulseproto-iphone-unsigned** under
+   *Artifacts*, then unzip it to get `pulseproto-iphone-unsigned.ipa`. The APK for Android is
+   next to it.
+3. Pushing a tag such as `v0.2` also attaches both files to a GitHub Release.
+
+**Install it (Windows)**
+1. Create a separate Apple ID for the club. The signing tool needs its password; don't use
+   anyone's personal Apple ID.
+2. Install Apple's **iTunes** and **iCloud** for Windows, then **Sideloadly** (or AltStore's
+   AltServer). Each tool's website says which iTunes/iCloud versions it needs.
+3. Plug in the iPhone, unlock it and tap *Trust*.
+4. In Sideloadly, pick the `.ipa` file, enter the club Apple ID and press Start.
+5. On the iPhone:
+   - turn on **Settings → Privacy & Security → Developer Mode** (the phone restarts)
+   - trust the Apple ID under **Settings → General → VPN & Device Management**
+6. Open PulseProto and allow Bluetooth.
+
+The free Apple ID limits still apply:
+- The app stops opening after **7 days**; sign it again the same way. AltStore can do this over
+  Wi-Fi while the PC is on.
+- At most **3** of your own apps per iPhone.
+- This installs on test phones only. Publishing through TestFlight or the App Store needs the
+  paid Apple Developer account.
+
 ### Demo mode (no phones needed)
 
 ```bash
