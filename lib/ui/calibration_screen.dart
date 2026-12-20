@@ -290,7 +290,10 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
                   keyboardType: TextInputType.number,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(2)],
                   decoration: const InputDecoration(labelText: 'Player'),
+                  // iPhone number pads have no Done key.
+                  onTapOutside: (_) => FocusScope.of(context).unfocus(),
                   onChanged: (v) {
+                    if (v.length == 2) FocusScope.of(context).unfocus();
                     final p = parsePlayerInput(v);
                     if (p != null) {
                       final m = widget.services.settings.hiderModels[p];
@@ -306,6 +309,8 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
                   key: const Key('model-input'),
                   controller: _model,
                   decoration: const InputDecoration(labelText: 'Phone model', hintText: 'e.g. iPhone 13'),
+                  textInputAction: TextInputAction.done,
+                  onTapOutside: (_) => FocusScope.of(context).unfocus(),
                 ),
               ),
             ],
@@ -379,6 +384,8 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
             key: const Key('note-input'),
             controller: _note,
             decoration: const InputDecoration(labelText: 'Note (optional)', hintText: 'e.g. crowd between phones'),
+            textInputAction: TextInputAction.done,
+            onTapOutside: (_) => FocusScope.of(context).unfocus(),
           ),
           const SizedBox(height: 16),
           SizedBox(

@@ -106,6 +106,24 @@ void main() {
     expect(find.text('Enter a player number from 1 to 99.'), findsOneWidget);
   });
 
+  testWidgets('number keyboard closes after two digits (iPhone number pads have no Done key)', (t) async {
+    phoneSize(t);
+    final h = await harness();
+    await t.pumpWidget(PulseProtoApp(services: h.services));
+    final field = find.byKey(const Key('player-input'));
+    await t.tap(field);
+    await t.pump();
+    EditableTextState edit() =>
+        t.state<EditableTextState>(find.descendant(of: field, matching: find.byType(EditableText)));
+    expect(edit().widget.focusNode.hasFocus, isTrue);
+    await t.enterText(field, '0');
+    await t.pump();
+    expect(edit().widget.focusNode.hasFocus, isTrue, reason: 'one digit: keep typing');
+    await t.enterText(field, '07');
+    await t.pump();
+    expect(edit().widget.focusNode.hasFocus, isFalse, reason: 'two digits: keyboard closes');
+  });
+
   testWidgets('remembers the player number and role', (t) async {
     phoneSize(t);
     final h = await harness(prefs: {'player': 7, 'role': 'hider'});

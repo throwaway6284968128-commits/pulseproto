@@ -109,6 +109,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     errorText: _error,
                   ),
                   onSubmitted: (_) => _validPlayer(),
+                  // iPhone number pads have no Done key: close the keyboard on
+                  // a tap elsewhere, or once both digits are typed.
+                  onTapOutside: (_) => FocusScope.of(context).unfocus(),
+                  onChanged: (v) {
+                    if (v.length == 2) FocusScope.of(context).unfocus();
+                  },
                 ),
                 const SizedBox(height: 18),
                 const Label('Role'),
