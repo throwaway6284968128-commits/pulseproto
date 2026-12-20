@@ -217,7 +217,7 @@ These are the places where I changed or added to the brief in `CLAUDE.md`, and w
 There is no Bluetooth hardware or Mac where this was built, so:
 
 **Verified here**
-- 46 automated tests: `flutter test`.
+- 49 automated tests: `flutter test`, including every screen on the smallest iPhone (320 × 568) at normal and large text sizes.
   - The logic tests cover player-number encoding, advert decoding (including the iPhone
     background cases), smoothing, Pulse selection, cooldown, threshold analysis, CSV escaping,
     and the Android scan-start limit.
