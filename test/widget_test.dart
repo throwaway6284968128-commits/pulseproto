@@ -27,7 +27,9 @@ void phoneSize(WidgetTester t) {
 /// Scrolls the screen's list until [f] is built and visible.
 Future<void> reveal(WidgetTester t, Finder f) async {
   if (f.evaluate().isEmpty) {
-    final list = find.byType(Scrollable).first;
+    // The front screen's main list is the last ListView in the tree (text
+    // fields have their own Scrollables, so don't just take the last one).
+    final list = find.descendant(of: find.byType(ListView).last, matching: find.byType(Scrollable)).first;
     try {
       await t.scrollUntilVisible(f, 150, scrollable: list, maxScrolls: 60);
     } on StateError {
@@ -82,6 +84,7 @@ String textOf(WidgetTester t, Key k) => (t.widget(find.byKey(k)) as Text).data!;
 
 Future<void> startAs(WidgetTester t, Harness h, String role, {String number = '1'}) async {
   await t.pumpWidget(PulseProtoApp(services: h.services));
+  await reveal(t, find.byKey(const Key('player-input')));
   await t.enterText(find.byKey(const Key('player-input')), number);
   await t.pump();
   await tapKey(t, 'role-$role');

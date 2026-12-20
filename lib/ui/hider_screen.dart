@@ -96,28 +96,32 @@ class _HiderScreenState extends State<HiderScreen> {
                           border: Border.all(color: on ? Pg.lime : c.line, width: 10),
                         ),
                         alignment: Alignment.center,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              playerLabel(widget.player),
-                              key: const Key('big-number'),
-                              style: TextStyle(
-                                fontSize: 84,
-                                fontWeight: FontWeight.w800,
-                                height: 1,
-                                color: on ? Pg.ink : Theme.of(context).colorScheme.onSurface,
+                        padding: const EdgeInsets.all(18),
+                        // Scales down with large accessibility text sizes.
+                        child: FittedBox(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                playerLabel(widget.player),
+                                key: const Key('big-number'),
+                                style: TextStyle(
+                                  fontSize: 84,
+                                  fontWeight: FontWeight.w800,
+                                  height: 1,
+                                  color: on ? Pg.ink : Theme.of(context).colorScheme.onSurface,
+                                ),
                               ),
-                            ),
-                            Text(
-                              'PLAYER',
-                              style: TextStyle(
-                                letterSpacing: 2,
-                                fontWeight: FontWeight.w700,
-                                color: on ? Pg.ink : c.ink2,
+                              Text(
+                                'PLAYER',
+                                style: TextStyle(
+                                  letterSpacing: 2,
+                                  fontWeight: FontWeight.w700,
+                                  color: on ? Pg.ink : c.ink2,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),

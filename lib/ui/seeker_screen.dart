@@ -559,8 +559,9 @@ class _SettingsSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = PgColors.of(context);
     final s = ctl.settings;
+    // Scrolls so it still fits on a small iPhone with large text.
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,

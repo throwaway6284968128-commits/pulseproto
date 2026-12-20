@@ -18,21 +18,26 @@ class Brand extends StatelessWidget {
           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: c.ink2),
         ),
         const SizedBox(height: 2),
-        Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              decoration: BoxDecoration(color: Pg.lime, borderRadius: BorderRadius.circular(6)),
-              child: const Text(
-                'PULSE',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: 1, color: Pg.ink),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                decoration: BoxDecoration(color: Pg.lime, borderRadius: BorderRadius.circular(6)),
+                child: const Text(
+                  'PULSE',
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: 1, color: Pg.ink),
+                ),
               ),
-            ),
-            Text(
-              'PROTO',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: 1, color: ink),
-            ),
-          ],
+              Text(
+                'PROTO',
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: 1, color: ink),
+              ),
+            ],
+          ),
         ),
       ],
     );
