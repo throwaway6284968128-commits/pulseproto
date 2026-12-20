@@ -4,9 +4,12 @@ For a first test with 3–4 iPhones. It takes about an hour the first time.
 
 ## 1. Get the app file (on the PC)
 
-1. Sign in to GitHub and open the repository's **Actions** tab → newest green **Build** run.
-2. Under **Artifacts**, download **pulseproto-iphone-unsigned**.
-3. Unzip it. You get `pulseproto-iphone-unsigned.ipa`.
+1. Open the repository's **Releases** page on GitHub (right-hand side of the repository's main
+   page) and pick the newest release, e.g. **v0.1.0**. No sign-in needed.
+2. Download **`pulseproto-iphone-unsigned.ipa`**. (`pulseproto-android.apk` is there too.)
+
+Newer, untagged builds are under the **Actions** tab → a green **Build** run → *Artifacts*
+(sign-in needed; unzip the download to get the `.ipa`).
 
 ## 2. Prepare the PC (once)
 
