@@ -11,6 +11,11 @@ For a first test with 3–4 iPhones. It takes about an hour the first time.
 Newer, untagged builds are under the **Actions** tab → a green **Build** run → *Artifacts*
 (sign-in needed; unzip the download to get the `.ipa`).
 
+**Making a release** (repository owner, about 30 seconds): on GitHub open **Releases** →
+**Draft a new release** → *Choose a tag* → type `v0.1.0` → **Create new tag** → **Publish
+release**. The Build workflow then runs (about 15 minutes) and attaches the `.ipa` and the APK
+to that release by itself.
+
 ## 2. Prepare the PC (once)
 
 1. Make a **club Apple ID** at appleid.apple.com (club email, two-factor on). Don't use anyone's
