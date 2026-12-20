@@ -103,6 +103,87 @@ jobs:
           path: pulseproto-iphone-unsigned.ipa
           retention-days: 30
 
+  ios-smoke:
+    name: iPhone simulator smoke test
+    # Launches the real app on an iOS Simulator: catches launch crashes and
+    # hangs. The Simulator has no Bluetooth, so the app should show its
+    # "Bluetooth isn't ready" card instead of scanning.
+    needs: test
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use the newest Xcode on the runner
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - name: Boot an iPhone simulator
+        id: sim
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          d = json.load(sys.stdin)['devices']
+          c = [(rt, x) for rt, xs in d.items() if 'iOS' in rt for x in xs if x['name'].startswith('iPhone')]
+          c.sort(key=lambda p: p[0])
+          print(c[-1][1]['udid'])")
+          echo "Simulator $UDID"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+      - name: Run smoke test
+        run: |
+          set -o pipefail
+          flutter test integration_test/smoke_test.dart -d "${{ steps.sim.outputs.udid }}" 2>&1 | tee smoke.log
+      - name: Report
+        if: always()
+        run: bash .github/scripts/report.sh smoke.log "iPhone simulator smoke test"
+
+  android-smoke:
+    name: Android emulator smoke test
+    # Launches the real app on an Android emulator with permissions granted:
+    # checks the real Bluetooth plugin calls start scanning / advertising (or
+    # report a readable problem) without crashing or hanging.
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - name: Build the debug APK before starting the emulator
+        run: flutter build apk --debug
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: bash .github/scripts/android_smoke.sh
+      - name: Report
+        if: always()
+        run: bash .github/scripts/report.sh smoke.log "Android emulator smoke test"
+
   release:
     name: Attach to GitHub Release
     if: startsWith(github.ref, 'refs/tags/v')

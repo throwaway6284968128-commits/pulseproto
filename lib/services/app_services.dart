@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:clock/clock.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart' show Rect;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -173,13 +174,22 @@ class MemoryCalibrationStore implements CalibrationStore {
 
 /// Hands files to the share sheet. Replaceable in tests.
 abstract class Exporter {
-  Future<String> exportCsv(Map<String, String> files, {required String subject});
+  /// [origin] is where the share sheet points from (required on iPads).
+  Future<String> exportCsv(Map<String, String> files, {required String subject, Rect? origin});
 }
 
 class ShareExporter implements Exporter {
   @override
-  Future<String> exportCsv(Map<String, String> files, {required String subject}) async {
+  Future<String> exportCsv(Map<String, String> files, {required String subject, Rect? origin}) async {
     if (kIsWeb) return 'Export is not available in the web demo.';
+    try {
+      return await _share(files, subject, origin);
+    } catch (e) {
+      return 'Could not open the share sheet: $e';
+    }
+  }
+
+  Future<String> _share(Map<String, String> files, String subject, Rect? origin) async {
     final dir = await getTemporaryDirectory();
     final xfiles = <XFile>[];
     for (final e in files.entries) {
@@ -188,7 +198,9 @@ class ShareExporter implements Exporter {
       await f.writeAsString('﻿${e.value}');
       xfiles.add(XFile(f.path, mimeType: 'text/csv', name: e.key));
     }
-    final res = await SharePlus.instance.share(ShareParams(files: xfiles, subject: subject));
+    final res = await SharePlus.instance.share(
+      ShareParams(files: xfiles, subject: subject, sharePositionOrigin: origin),
+    );
     return switch (res.status) {
       ShareResultStatus.success => 'Shared',
       ShareResultStatus.dismissed => 'Share cancelled',
@@ -200,7 +212,7 @@ class ShareExporter implements Exporter {
 class RecordingExporter implements Exporter {
   final List<Map<String, String>> exported = [];
   @override
-  Future<String> exportCsv(Map<String, String> files, {required String subject}) async {
+  Future<String> exportCsv(Map<String, String> files, {required String subject, Rect? origin}) async {
     exported.add(files);
     return 'Shared';
   }

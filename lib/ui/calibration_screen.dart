@@ -23,6 +23,7 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
   final _model = TextEditingController();
   final _note = TextEditingController();
   final _scroll = ScrollController();
+  final _exportKey = GlobalKey();
   double _distance = 5;
   String _holding = 'hand';
   String _place = 'outdoor';
@@ -114,10 +115,15 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
     final log = ctl.calLog;
     if (log.isEmpty) return;
     final stamp = AppServices.stamp();
-    final msg = await widget.services.exporter.exportCsv({
-      'pulse_calibration_$stamp.csv': log.toCsv(),
-      'pulse_calibration_summary_$stamp.csv': log.summaryCsv(),
-    }, subject: 'Pulse Hunt calibration $stamp');
+    // iPads need a point for the share sheet's arrow; use the Export button.
+    Rect? origin;
+    final box = _exportKey.currentContext?.findRenderObject();
+    if (box is RenderBox && box.hasSize) origin = box.localToGlobal(Offset.zero) & box.size;
+    final msg = await widget.services.exporter.exportCsv(
+      {'pulse_calibration_$stamp.csv': log.toCsv(), 'pulse_calibration_summary_$stamp.csv': log.summaryCsv()},
+      subject: 'Pulse Hunt calibration $stamp',
+      origin: origin,
+    );
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
@@ -601,6 +607,7 @@ class _CalibrationScreenState extends State<CalibrationScreen> {
           ),
         const SizedBox(height: 12),
         SizedBox(
+          key: _exportKey,
           width: double.infinity,
           child: FilledButton.icon(
             key: const Key('export'),

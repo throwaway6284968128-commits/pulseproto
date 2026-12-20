@@ -29,7 +29,12 @@ class UniversalBackend with BackendStreams implements BleBackend {
   int _generation = 0;
 
   UniversalBackend() {
-    _scanSub = UniversalBle.scanStream.listen(_onDevice);
+    _scanSub = UniversalBle.scanStream.listen(
+      _onDevice,
+      // A plugin error on the scan stream must not become an uncaught
+      // exception; the watchdog restarts scanning if results stop.
+      onError: (Object _) {},
+    );
   }
 
   @override
@@ -137,6 +142,11 @@ class UniversalBackend with BackendStreams implements BleBackend {
       // creates the manager (showing the prompt) and waits for the answer.
       try {
         await UniversalBle.requestPermissions();
+      } on UniversalBleException catch (e) {
+        if (e.code == UniversalBleErrorCode.notSupported) {
+          return const BleProblem('This device has no Bluetooth Low Energy (the iOS Simulator never does).');
+        }
+        return const BleProblem('Allow Bluetooth for PulseProto in Settings, then come back.', openSettings: true);
       } catch (_) {
         return const BleProblem('Allow Bluetooth for PulseProto in Settings, then come back.', openSettings: true);
       }
@@ -297,7 +307,7 @@ class UniversalBackend with BackendStreams implements BleBackend {
         case PeripheralAdvertisingState.stopping:
           setAdvStatus(AdvertisingStatus.idle);
       }
-    });
+    }, onError: (Object e) => setAdvStatus(AdvertisingStatus.error, e.toString()));
     setAdvStatus(AdvertisingStatus.starting);
     final android = Platform.isAndroid;
     try {
