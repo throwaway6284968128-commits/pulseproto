@@ -66,4 +66,6 @@ Technical notes:
   licence), player number inside the service UUID, patched universal_ble for iPhone overflow
   UUIDs, Pulse reads the running scan, iOS background modes on.
 - Field-test procedure and results sheet: docs/FIELD_TEST.md.
-- Run `flutter test` (46 tests) and `flutter analyze` before changes are called done.
+- Run `flutter test` (46 tests) and `flutter analyze` before changes are called done; CI also
+  runs `integration_test/smoke_test.dart` on an iOS Simulator and an Android emulator.
+- iPhone testers (Windows + free Apple ID): docs/IPHONE_QUICKSTART.md.

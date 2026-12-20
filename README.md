@@ -14,6 +14,7 @@ the PLAYGROUND web app.
   conditions. It suggests a threshold and exports CSV through the share sheet.
 
 Field-test steps and a results sheet are in [`docs/FIELD_TEST.md`](docs/FIELD_TEST.md).
+**Testing with iPhones and a Windows PC?** Start with [`docs/IPHONE_QUICKSTART.md`](docs/IPHONE_QUICKSTART.md).
 
 ---
 
@@ -225,6 +226,10 @@ There is no Bluetooth hardware or Mac where this was built, so:
     Hider log, permission problems, a full calibration session with CSV export, deleting runs,
     and dark mode.
 - `flutter analyze`: no issues.
+- On every push, GitHub also launches the **real app** on an iOS Simulator and an Android
+  emulator (`integration_test/smoke_test.dart`). It opens Seeker (with a Pulse), Hider and
+  Calibration, and checks each one reaches a settled state, scanning/broadcasting or a readable
+  "Bluetooth isn't ready" card, without crashing or hanging. Results are in the run's summary.
 - An independent review of the real-Bluetooth code (which can't run here) against the plugin's
   Android and iOS source. Its findings were fixed:
   - the iPhone permission prompt never appearing
