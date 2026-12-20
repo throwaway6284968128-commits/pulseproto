@@ -170,8 +170,6 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
       - run: flutter pub get
-      - name: Build the debug APK before starting the emulator
-        run: flutter build apk --debug
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34

@@ -50,18 +50,45 @@ String? problemText() {
   return texts.evaluate().map((e) => (e.widget as Text).data ?? '').where((s) => s.isNotEmpty).skip(1).first;
 }
 
-Future<void> tapKey(WidgetTester t, String key) async {
-  final f = find.byKey(Key(key));
-  await t.scrollUntilVisible(f, 120, scrollable: find.byType(Scrollable).first, maxScrolls: 50);
-  await t.pump(const Duration(milliseconds: 300));
-  await t.tap(f);
+/// Pumps real frames for [ms] so page transitions (iOS slides pages in from
+/// the right) finish before the next tap.
+Future<void> settle(WidgetTester t, [int ms = 1500]) async {
+  final end = DateTime.now().add(Duration(milliseconds: ms));
+  while (DateTime.now().isBefore(end)) {
+    await t.pump();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+  }
+}
+
+/// Taps [f] once it is fully on screen (not mid-transition).
+Future<void> tapOnScreen(WidgetTester t, Finder f) async {
+  final size = t.view.physicalSize / t.view.devicePixelRatio;
+  final ok = await waitUntil(t, () {
+    if (f.evaluate().isEmpty) return null;
+    final r = t.getRect(f.first);
+    return r.left >= 0 && r.right <= size.width && r.top >= 0 && r.bottom <= size.height ? true : null;
+  }, timeout: const Duration(seconds: 10));
+  expect(ok, isTrue, reason: '$f never came fully on screen');
+  await t.tap(f.first);
   await t.pump();
 }
 
+/// Taps a home-screen control, scrolling the home list to it first.
+Future<void> tapHome(WidgetTester t, String key) async {
+  final f = find.byKey(Key(key));
+  final list = find.descendant(of: find.byKey(const Key('home-list')), matching: find.byType(Scrollable));
+  await t.scrollUntilVisible(f, 120, scrollable: list.first, maxScrolls: 50);
+  await settle(t, 400);
+  await tapOnScreen(t, f);
+}
+
+/// Taps Stop and waits until that screen is really gone.
 Future<void> backHome(WidgetTester t) async {
-  await t.tap(find.byKey(const Key('stop')));
-  final home = await waitUntil(t, () => find.byKey(const Key('player-input')).evaluate().isNotEmpty ? true : null);
-  expect(home, isTrue, reason: 'Stop did not return to the home screen');
+  await settle(t);
+  await tapOnScreen(t, find.byKey(const Key('stop')));
+  final gone = await waitUntil(t, () => find.byKey(const Key('stop')).evaluate().isEmpty ? true : null);
+  expect(gone, isTrue, reason: 'Stop did not close the screen');
+  await settle(t);
 }
 
 void main() {
@@ -79,8 +106,8 @@ void main() {
     // ---- Seeker
     await t.enterText(find.byKey(const Key('player-input')), '1');
     await t.pump();
-    await tapKey(t, 'role-seeker');
-    await tapKey(t, 'start');
+    await tapHome(t, 'role-seeker');
+    await tapHome(t, 'start');
     final seeker = await waitUntil(t, () {
       final p = problemText();
       if (p != null) return 'problem: $p';
@@ -93,7 +120,8 @@ void main() {
     if (seeker == 'scanning') {
       // A Pulse must resolve (Tagged or Miss) after its 2 s listen and then
       // show the cooldown.
-      await t.tap(find.byKey(const Key('pulse')));
+      await settle(t);
+      await tapOnScreen(t, find.byKey(const Key('pulse')));
       final result = await waitUntil(t, () {
         final title = textOfKey('pulse-title') ?? '';
         return title == 'Miss' || title.startsWith('Tagged') ? title : null;
@@ -105,8 +133,8 @@ void main() {
     report('seeker stop ok');
 
     // ---- Hider
-    await tapKey(t, 'role-hider');
-    await tapKey(t, 'start');
+    await tapHome(t, 'role-hider');
+    await tapHome(t, 'start');
     final hider = await waitUntil(t, () {
       final p = problemText();
       if (p != null) return 'problem: $p';
@@ -121,15 +149,17 @@ void main() {
     report('hider stop ok');
 
     // ---- Calibration opens and closes
-    await tapKey(t, 'calibrate');
+    await tapHome(t, 'calibrate');
     final cal = await waitUntil(
       t,
       () => find.byKey(const Key('record')).evaluate().isNotEmpty || problemText() != null ? true : null,
     );
     expect(cal, isTrue, reason: 'calibration screen did not open');
     report('calibration: ${problemText() == null ? 'opened' : 'opened with problem: ${problemText()}'}');
+    await settle(t);
     await t.pageBack();
-    await waitUntil(t, () => find.byKey(const Key('player-input')).evaluate().isNotEmpty ? true : null);
+    final back = await waitUntil(t, () => find.byKey(const Key('record')).evaluate().isEmpty ? true : null);
+    expect(back, isTrue, reason: 'could not leave calibration');
     report('done');
   });
 }
